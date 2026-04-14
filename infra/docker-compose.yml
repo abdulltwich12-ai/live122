@@ -1,0 +1,26 @@
+services:
+  realtime:
+    image: liveminimal-realtime:dev
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      STREAM_HOST: ${STREAM_HOST:-}
+      STREAM_RTMP_PORT: ${STREAM_RTMP_PORT:-1935}
+      STREAM_HLS_PORT: ${STREAM_HLS_PORT:-8088}
+      STREAM_APP: ${STREAM_APP:-live}
+      STREAM_PUBLIC_RTMP_BASE_URL: ${STREAM_PUBLIC_RTMP_BASE_URL:-}
+      STREAM_PUBLIC_PLAYBACK_BASE_URL: ${STREAM_PUBLIC_PLAYBACK_BASE_URL:-}
+
+  srs:
+    image: liveminimal-srs:dev
+    build:
+      context: ./streaming
+      dockerfile: Dockerfile
+    command: ["./objs/srs", "-c", "conf/srs.conf"]
+    ports:
+      - "1935:1935"
+      - "8088:8088"

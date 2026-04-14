@@ -1,0 +1,52 @@
+services:
+  realtime:
+    image: liveminimal-realtime:public
+    restart: unless-stopped
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    expose:
+      - "8080"
+    environment:
+      PORT: 8080
+      STREAM_HOST: ${PUBLIC_DOMAIN}
+      STREAM_RTMP_PORT: ${STREAM_RTMP_PORT:-1935}
+      STREAM_HLS_PORT: 443
+      STREAM_APP: ${STREAM_APP:-live}
+      STREAM_PUBLIC_RTMP_BASE_URL: ${STREAM_PUBLIC_RTMP_BASE_URL:-rtmp://${PUBLIC_DOMAIN}/live}
+      STREAM_PUBLIC_PLAYBACK_BASE_URL: ${STREAM_PUBLIC_PLAYBACK_BASE_URL:-https://${PUBLIC_DOMAIN}/live}
+
+  srs:
+    image: liveminimal-srs:public
+    restart: unless-stopped
+    build:
+      context: ./streaming
+      dockerfile: Dockerfile
+    command: ["./objs/srs", "-c", "conf/srs.conf"]
+    ports:
+      - "${STREAM_RTMP_PORT:-1935}:1935"
+    expose:
+      - "8088"
+
+  caddy:
+    image: liveminimal-caddy:public
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Caddy.Dockerfile
+    depends_on:
+      - realtime
+      - srs
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,8 @@
+services:
+  srs:
+    image: ossrs/srs:5
+    ports:
+      - "1935:1935"
+      - "8088:8088"
+    volumes:
+      - ./srs.conf:/usr/local/srs/conf/srs.conf:ro

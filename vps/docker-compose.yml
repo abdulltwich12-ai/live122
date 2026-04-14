@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    env_file:
+      - ./runtime.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  realtime:
+    image: liveminimal-realtime:vps
+    restart: unless-stopped
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    expose:
+      - "8080"
+    env_file:
+      - ./runtime.env
+    environment:
+      PORT: 8080
+      STREAM_HLS_PORT: 443
+    depends_on:
+      - postgres
+
+  srs:
+    image: liveminimal-srs:vps
+    restart: unless-stopped
+    build:
+      context: ../infra/streaming
+      dockerfile: Dockerfile
+    command: ["./objs/srs", "-c", "conf/srs.conf"]
+    ports:
+      - "1935:1935"
+    expose:
+      - "8088"
+
+  caddy:
+    image: liveminimal-caddy:vps
+    restart: unless-stopped
+    build:
+      context: ../infra
+      dockerfile: Caddy.Dockerfile
+    depends_on:
+      - realtime
+      - srs
+    env_file:
+      - ./runtime.env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
